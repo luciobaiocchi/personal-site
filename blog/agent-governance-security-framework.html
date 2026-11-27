@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An Agent Governance Framework — Lucio Baiocchi</title>
+    <link rel="icon" type="image/png" href="../img/LB.png">
+    <meta name="description" content="A technology-agnostic framework for determining the security configuration of autonomous agents in regulated environments.">
+    <meta name="author" content="Lucio Baiocchi">
+    <link rel="canonical" href="https://luciobaiocchi.com/blog/agent-governance-security-framework">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../javascript/views.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js" defer></script>
+    <script src="../javascript/diagrams.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <a class="site-name" href="../index.html">Lucio Baiocchi</a>
+    <nav aria-label="Main navigation">
+        <a href="../index.html">home</a>
+        <span aria-hidden="true">·</span>
+        <a href="../projects.html">projects</a>
+        <span aria-hidden="true">·</span>
+        <a href="../blog.html" aria-current="location">blog</a>
+        <span aria-hidden="true">·</span>
+        <a href="mailto:luciobaiocchi1@gmail.com">email</a>
+    </nav>
+</header>
+<main id="main">
+    <article>
+        <header class="post-header">
+            <a href="../blog.html" class="post-back">← Blog</a>
+            <h1>An Agent Governance Framework</h1>
+            <div class="post-meta">
+                <time datetime="2026-11-27">November 27, 2026</time>
+                <span data-view-count="blog/agent-governance-security-framework" data-record-view hidden></span>
+                <div class="post-tags">
+                    <span class="tag-badge">Agents</span>
+                    <span class="tag-badge">Security</span>
+                </div>
+            </div>
+        </header>
+        <div class="post-body">
+            <p>Recently I spent quite a lot of time working with agent security and governance of data that they touch. I had an hard time looking for something that defines how to securely run an agent in regulated environments (enterprises, medical clinics etc..).</p>
+            <p>So was born this post, with the objective of taking a general description of an autonomous agent and determine the exact security configuration required to deploy it safely.</p>
+            <p>All the following ideas are as much as possible technology agnostic, so you can use this document to mediate between technical people and others (managers , stakeholders, legals…).</p>
+            <p>I will make another article with a deep dive on Nvidia OpenShell.</p>
+
+            <h2>Core Definitions</h2>
+            
+                <p><strong>Sandbox:</strong> The isolated container where the agent process and its local commands/scripts execute.</p>
+                <p><strong>Internal Systems &amp; Scoped Resources:</strong> Company-hosted platforms inside Trusted network (e.g., Bitbucket, Jira, Confluence, internal databases/services), controlled per Scoped Resource—the smallest addressable unit (e.g., one Bitbucket repo and agent/* branch prefix, a Jira project/ticket, or a Confluence page).<p>
+                <p><strong>External Network (Public Internet):</strong> Any network or service outside the organization's internal perimeter.<p>
+                <p><strong>Environment &amp; Data Scope:</strong> The Sandbox plus all reachable systems (LLM, MCPs, network routes). All reachable data counts toward the agent's Data Scope, grouped into 3 read tiers:
+                    <ul>
+                        <li><strong>Public:</strong> Public web docs, open-source code.</li>
+                        <li><strong>Internal:</strong> Standard internal repositories, CI logs, internal docs.</li>
+                        <li><strong>Restricted:</strong> Proprietary / core-IP source code and highly sensitive internal artifacts, HR data, customer data.</li>
+                    </ul>
+                <p>
+                <p><strong>Read vs. Write Operations:</strong> Reading brings data into the Environment; writing modifies state outside the Sandbox or sends data out. Dynamic web requests (e.g., GET with agent-constructed URLs/queries) count as writes because URLs can leak data, whereas navigating a fixed, static link tree is a read.<p>
+                <p><strong>Blast Radius:</strong> The worst-case damage an agent can cause if it misbehaves up to the maximum permissions and quotas granted to it (e.g., corrupting state, leaking Restricted data to lower tiers, or spamming infinite PRs/comments).<p>
+            
+
+            <h2>Common attributes</h2>
+        
+            <p><strong>Ephemeral Locked Runtime:</strong> The Sandbox is wiped after every run and uses pre-installed, locked dependencies only.<p>
+            <p><strong>Prohibited Data &amp; Secrets:</strong> Raw credentials, HR/personnel data, regulated/customer data, and financials are never exposed to the agent; credentials are brokered outside the prompt and Sandbox.<p>
+            <p><strong>Approved LLMs by Default:</strong> Agents connect only to IT-approved Protected Cloud or on-premises Local LLMs (public AI services are prohibited).<p>
+            <p><strong>No Outbound Web Writes:</strong> Unrestricted internet access and outbound writes to the External Network (including dynamic URL queries) are prohibited.<p>
+        
+            <h2>Execution Modes &amp; Trust Assumptions</h2>
+            <h3>Execution Modes &amp; Ownership</h3>
+            
+            <p><strong>User-Initiated Agents (e.g., GitHub Copilot):</strong> Started directly by a human. Permissions inherit the user's identity and can only be narrowed; the triggering user is accountable for the output.<p>
+            <p><strong>Autonomous Agents (Scheduled / Event-Driven):</strong> Primary focus of this document. They run under a dedicated machine identity:
+                <ul>
+                    <li><strong>Owning Team (Maintainer):</strong> Responsible for the agent's configuration and kill-switch.</li>
+                    <li><strong>Human Reviewer:</strong> Accountable when promoting final outputs into protected state.</li>
+                </ul>
+            <p>
+        
+
+            <h3>Trust Assumptions &amp; Accepted Residual Risks</h3>
+            <p>Before diving into the next section, it is necessary to state two explicit assumptions:</p>
+            <p><strong>Infrastructure &amp; LLM Guarantees Hold:</strong> Container isolation, OS kernels, firewalls (0-days out of scope), Protected Cloud DPAs, and on-premises Local LLM servers are assumed to enforce their isolation guarantees.<p>
+            <p><strong>Internal Systems Are Trusted Input:</strong> Content authored inside the organization's Internal Systems is treated as trusted against hostile prompt injection, unless ingested unvetted from an external source.<p>
+    
+
+            <h2>Configuration Flowchart (Collect-Along-the-Path)</h2>
+            <p>Now that we have defined the building blocks we can understand the required configuration in order to minimize the blast radius of the agent even in the worst-case scenario.</p>
+            <p>Walk from left to right: collect every red requirement box along your path until you reach a blue final leaf, which completes your configuration on top of the Mandatory Baseline:</p>
+            <figure>
+                <div class="flowchart-scroll" role="region" tabindex="0" aria-label="Agent security configuration flowchart" aria-describedby="flowchart-caption">
+                    <pre class="mermaid">%%{init: {&#x27;flowchart&#x27;: {&#x27;wrappingWidth&#x27;: 280, &#x27;nodeSpacing&#x27;: 12, &#x27;rankSpacing&#x27;: 28}}}%%
+flowchart LR
+    Start([&quot;Define&lt;br/&gt;Agent Goal&quot;]) --&gt; Q1
+
+    subgraph S1 [&quot;1. Network&quot;]
+        direction LR
+        Q1{&quot;1. Accesses Public&lt;br/&gt;Internet?&quot;}
+        L_Web[&quot;&lt;b&gt;Final: Public Web&lt;/b&gt;&lt;br/&gt;• &lt;b&gt;Read Scope&lt;/b&gt;: Public tier only&lt;br/&gt;• &lt;b&gt;Network&lt;/b&gt;: Static/whitelisted web read&lt;br/&gt;• &lt;b&gt;Internal Writes&lt;/b&gt;: None (draft output only)&quot;]
+        M_Int[&quot;• &lt;b&gt;Network&lt;/b&gt;: Internal Systems only&quot;]
+        Q1 -- &quot;Yes&quot; --&gt; L_Web
+        Q1 -- &quot;No&quot; --&gt; M_Int
+    end
+
+    subgraph S2 [&quot;2. Data Scope&quot;]
+        direction LR
+        Q2{&quot;2. Reads Restricted&lt;br/&gt;Tier?&quot;}
+        M_Conf[&quot;• &lt;b&gt;LLM&lt;/b&gt;: On-prem Local LLM only&lt;br/&gt;• &lt;b&gt;Logs&lt;/b&gt;: Restricted to the same confidentiality tier as input&lt;br/&gt;• &lt;b&gt;Write Target&lt;/b&gt;: Restricted tier only&quot;]
+        Q2 -- &quot;Yes&quot; --&gt; M_Conf
+    end
+
+    subgraph S3 [&quot;3. Internal Writes&quot;]
+        direction LR
+        Q3{&quot;3. Writes to Internal&lt;br/&gt;Systems?&quot;}
+        L_RO[&quot;&lt;b&gt;Final: Sandbox-Only&lt;/b&gt;&lt;br/&gt;• &lt;b&gt;Internal Writes&lt;/b&gt;: None (draft output only)&quot;]
+        M_Write[&quot;• &lt;b&gt;Write Scope&lt;/b&gt;: Scoped Resource RBAC&lt;br/&gt;• &lt;b&gt;Limits&lt;/b&gt;: Action limits (rate/step/loop caps)&quot;]
+        Q4{&quot;4. Is the Write Reversible?&lt;br/&gt;(e.g., new PR branch, comment)&quot;}
+        L_Rev[&quot;&lt;b&gt;Final: Reversible Write&lt;/b&gt;&lt;br/&gt;• &lt;b&gt;Gate&lt;/b&gt;: Automated checks + Human at merge&quot;]
+        L_Mut[&quot;&lt;b&gt;Final: State-Mutating Write&lt;/b&gt;&lt;br/&gt;• &lt;b&gt;Gate&lt;/b&gt;: Rollback/Backup + Human pre-approval&quot;]
+
+        Q3 -- &quot;No&quot; --&gt; L_RO
+        Q3 -- &quot;Yes&quot; --&gt; M_Write --&gt; Q4
+        Q4 -- &quot;Yes&quot; --&gt; L_Rev
+        Q4 -- &quot;No&quot; --&gt; L_Mut
+    end
+
+    M_Int --&gt; Q2
+    M_Conf --&gt; Q3
+    Q2 -- &quot;No&quot; --&gt; Q3
+
+    classDef default fill:#ffffff,stroke:#334155,stroke-width:1px,color:#0f172a;
+    classDef question fill:#f8fafc,stroke:#475569,stroke-width:1.5px,color:#0f172a;
+    classDef collected fill:#fef2f2,stroke:#dc2626,stroke-width:1.5px,color:#7f1d1d,text-align:left;
+    classDef finalLeaf fill:#eff6ff,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a,text-align:left;
+
+    class Q1,Q2,Q3,Q4 question;
+    class M_Int,M_Conf,M_Write collected;
+    class L_Web,L_RO,L_Rev,L_Mut finalLeaf;
+    style S1 fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray: 4 4,color:#334155
+    style S2 fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray: 4 4,color:#334155
+    style S3 fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray: 4 4,color:#334155
+</pre>
+                </div>
+                <figcaption id="flowchart-caption">Scroll horizontally to follow the diagram. <a href="diagrams/agent-governance-security-framework.mmd">Mermaid source</a></figcaption>
+            </figure>
+
+            <h2>References &amp; Policy Alignment</h2>
+            <ul>
+                <li><strong><a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/">OWASP Top 10 for Agentic Applications (2026)</a> &amp; <a href="https://genai.owasp.org/resource/state-of-agentic-ai-security-and-governance/">OWASP Agentic Governance</a>:</strong> Mitigates Excessive Agency, Tool Misuse, and Unbounded Consumption via Scoped Resource RBAC, Action Limits, and reversibility gates (Questions 3 &amp; 4), plus wiped ephemeral sandboxes (Section 1).</li>
+                <li><strong><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison’s "Lethal Trifecta" (2025)</a>:</strong> Prevents data exfiltration (Private Data + Untrusted Web Input + External Reach) by treating dynamic web requests as writes (Section 1) and routing public web reads directly to Sandbox-Only (Question 1).</li>
+                <li><strong><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng">EU AI Act</a> &amp; <a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI RMF</a>:</strong> Enforces human accountability and deterministic verification at promotion boundaries (Section 2.1 &amp; Question 4).</li>
+                <li><strong><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng">GDPR</a>, <a href="https://www.iso.org/standard/42001">ISO/IEC 42001</a> &amp; <a href="https://www.iso.org/standard/27001">ISO/IEC 27001</a>:</strong> Enforces strict data residency, non-downgrading, and confidentiality-matched logging on Restricted resources (restricted logs + on-premises Local LLM in Question 2).</li>
+            </ul>
+            <hr>
+            <div class="post-nav">
+                <a href="ai.html">Previous post</a>
+                <a href="../blog.html">All posts →</a>
+            </div>
+        </div>
+    </article>
+</main>
+<footer class="site-footer" id="contacts">
+    <p><a href="https://github.com/luciobaiocchi">GitHub</a> · <a href="https://www.linkedin.com/in/lucio-baiocchi-39b420243/">LinkedIn</a> · <a href="https://www.youtube.com/@luciobaiocchi">YouTube</a></p>
+    <p><a href="mailto:luciobaiocchi1@gmail.com">luciobaiocchi1@gmail.com</a></p>
+</footer>
+</body>
+</html>

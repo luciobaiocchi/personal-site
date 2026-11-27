@@ -1,0 +1,50 @@
+%%{init: {'flowchart': {'wrappingWidth': 280, 'nodeSpacing': 25, 'rankSpacing': 40}}}%%
+flowchart LR
+    Start(["Define<br/>Agent Goal"]) --> Q1
+
+    subgraph S1 ["1. Network"]
+        direction TB
+        Q1{"1. Accesses Public<br/>Internet?"}
+        L_Web["<b>Final: Public Web</b><br/>• <b>Read Scope</b>: Public tier only<br/>• <b>Network</b>: Static/whitelisted web read<br/>• <b>Internal Writes</b>: None (draft output only)"]
+        M_Int["• <b>Network</b>: Internal Systems only"]
+        Q1 -- "Yes" --> L_Web
+        Q1 -- "No" --> M_Int
+    end
+
+    subgraph S2 ["2. Data Scope"]
+        direction TB
+        Q2{"2. Reads Restricted<br/>Tier?"}
+        M_Conf["• <b>LLM</b>: On-prem Local LLM only<br/>• <b>Logs</b>: Restricted to the same confidentiality tier as input<br/>• <b>Write Target</b>: Restricted tier only"]
+        Q2 -- "Yes" --> M_Conf
+    end
+
+    subgraph S3 ["3. Internal Writes"]
+        direction TB
+        Q3{"3. Writes to Internal<br/>Systems?"}
+        L_RO["<b>Final: Sandbox-Only</b><br/>• <b>Internal Writes</b>: None (draft output only)"]
+        M_Write["• <b>Write Scope</b>: Scoped Resource RBAC<br/>• <b>Limits</b>: Action limits (rate/step/loop caps)"]
+        Q4{"4. Is the Write Reversible?<br/>(e.g., new PR branch, comment)"}
+        L_Rev["<b>Final: Reversible Write</b><br/>• <b>Gate</b>: Automated checks + Human at merge"]
+        L_Mut["<b>Final: State-Mutating Write</b><br/>• <b>Gate</b>: Rollback/Backup + Human pre-approval"]
+
+        Q3 -- "No" --> L_RO
+        Q3 -- "Yes" --> M_Write --> Q4
+        Q4 -- "Yes" --> L_Rev
+        Q4 -- "No" --> L_Mut
+    end
+
+    M_Int --> Q2
+    M_Conf --> Q3
+    Q2 -- "No" --> Q3
+
+    classDef default fill:#ffffff,stroke:#334155,stroke-width:1px,color:#0f172a;
+    classDef question fill:#f8fafc,stroke:#475569,stroke-width:1.5px,color:#0f172a;
+    classDef collected fill:#fef2f2,stroke:#dc2626,stroke-width:1.5px,color:#7f1d1d,text-align:left;
+    classDef finalLeaf fill:#eff6ff,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a,text-align:left;
+
+    class Q1,Q2,Q3,Q4 question;
+    class M_Int,M_Conf,M_Write collected;
+    class L_Web,L_RO,L_Rev,L_Mut finalLeaf;
+    style S1 fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray: 4 4,color:#334155
+    style S2 fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray: 4 4,color:#334155
+    style S3 fill:#f8fafc,stroke:#cbd5e1,stroke-dasharray: 4 4,color:#334155

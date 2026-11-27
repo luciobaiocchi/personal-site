@@ -57,8 +57,10 @@ a[aria-current] { color: inherit; font-weight: bold; }
 .project-list dt { font-weight: bold; margin-top: 1.1rem; }
 .project-list dd { margin: 0.3rem 0 0; padding-bottom: 1.1rem; border-bottom: 1px solid #38342d; }
 .project-list dd:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 1rem; }
-.writing-list { list-style: none; padding: 0; }
-.writing-list li { display: grid; grid-template-columns: 6rem 1fr; gap: 0.6rem; align-items: baseline; }
+.writing-list, .blog-list, .Blog-list { list-style: none; padding: 0; }
+.writing-list li, .blog-list li, .Blog-list li { display: grid; grid-template-columns: 6rem 1fr; gap: 0.6rem; align-items: baseline; }
+.writing-views { display: block; color: #b9b0a1; font-size: 0.85rem; }
+.writing-views[hidden] { display: none; }
 time { color: #b9b0a1; font-size: 0.85rem; }
 .back-link { font-size: 0.85rem; margin-bottom: 1.25rem; }
 .page-intro { margin-bottom: 2rem; }
@@ -78,6 +80,8 @@ figure { margin: 1.5rem 0; }
 figure img, .image-link img { max-height: 30rem; object-fit: contain; margin: 0 auto; }
 .image-link { display: block; }
 figcaption { color: #b9b0a1; font-size: 0.8rem; margin-top: 0.5rem; }
+.flowchart-scroll { overflow-x: auto; background: #fff; border-radius: 0.25rem; }
+.flowchart-scroll img { width: 104rem; max-width: none; max-height: none; margin: 0; }
 svg { display: block; width: 100%; margin: 1rem 0; }
 .media-link { margin: 1.5rem 0; }
 
@@ -108,7 +112,7 @@ th:first-child, td:first-child { padding-left: 0; }
 @media (max-width: 480px) {
     body { margin: 1.25rem auto; padding: 0 1rem; }
     h1 { font-size: 1.7rem; }
-    .writing-list li { grid-template-columns: 1fr; gap: 0.1rem; }
+    .writing-list li, .blog-list li, .Blog-list li { grid-template-columns: 1fr; gap: 0.1rem; }
 }
 
 @media print {
@@ -120,4 +124,11 @@ th:first-child, td:first-child { padding-left: 0; }
     code, pre { background: #f0f0f0; }
     pre { white-space: pre-wrap; }
     .table-scroll { overflow: visible; }
+    .flowchart-scroll { overflow: visible; }
+    .flowchart-scroll img { width: 100%; max-width: 100%; }
 }
+
+/* Render wide flowcharts in place without making the article taller. */
+.flowchart-scroll .mermaid { margin: 0; padding: 1rem; background: white; color: #0f172a; }
+.flowchart-scroll .mermaid svg { width: auto; max-width: none; height: 25rem; margin: 0; }
+@media print { .flowchart-scroll .mermaid svg { width: 100%; height: auto; max-width: 100%; } }

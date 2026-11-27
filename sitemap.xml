@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://luciobaiocchi.com/</loc>
-    <lastmod>2026-08-04</lastmod>
+    <lastmod>2026-11-27</lastmod>
   </url>
   <url>
     <loc>https://luciobaiocchi.com/projects</loc>
@@ -78,7 +78,11 @@
   </url>
   <url>
     <loc>https://luciobaiocchi.com/blog</loc>
-    <lastmod>2026-06-17</lastmod>
+    <lastmod>2026-11-27</lastmod>
+  </url>
+  <url>
+    <loc>https://luciobaiocchi.com/blog/agent-governance-security-framework</loc>
+    <lastmod>2026-11-27</lastmod>
   </url>
   <url>
     <loc>https://luciobaiocchi.com/blog/ai</loc>
